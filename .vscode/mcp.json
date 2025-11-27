@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "VibeUkis MCP": {
+      "command": "C:\\Users\\Korisnik\\Desktop\\AI-PhoneConfigurator\\venv\\Scripts\\vibe-ukis.EXE",
+      "args": [
+        "mcp",
+        "run"
+      ]
+    }
+  }
+}
