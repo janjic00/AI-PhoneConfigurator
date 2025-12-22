@@ -7,20 +7,17 @@ import re
 # Import util fajlova
 from Utils.filters import filter_offers
 from Utils.formatters import format_offers_for_user, generate_reason_for_best_offer
-from Utils.offers import get_all_offers  # <-- koristimo offers.py
+from Utils.offers import get_all_offers
 
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
-# Konfigurišemo SDK sa tvojim ključem
 genai.configure(api_key=GEMINI_API_KEY)
 
-# Uzimamo model gemini-2.5-flash
 try:
     model = genai.GenerativeModel("gemini-2.5-flash")
 except Exception as e:
     raise Exception("Ne mogu da pristupim modelu gemini-2.5-flash. Proveri API key i permissions.") from e
-
 
 def extract_user_preferences(query: str):
     """Prepoznaj korisničke kriterijume: brend, memorija, maksimalna cena i paket"""
@@ -51,7 +48,7 @@ def extract_user_preferences(query: str):
 
 
 def analyze_phone_request(query: str):
-    # 1️⃣ Dohvati sve ponude sa skrejpera (A1, Yettel, MTS)
+    # 1️⃣ Dohvati sve ponude sa skrejpera
     all_offers = get_all_offers()
 
     # 2️⃣ Prepoznaj kriterijume korisnika
@@ -60,10 +57,10 @@ def analyze_phone_request(query: str):
     # 3️⃣ Filtriraj ponude po kriterijima koristeći utils/filters.py
     filtered_offers = filter_offers(all_offers, query, prefs)
 
-    # 4️⃣ Odredi najbolju ponudu (najniža cena)
-    best_offer = min(filtered_offers, key=lambda x: x["monthly_price"], default=None)
+    # 4️⃣ Odredi najbolju ponudu na osnovu **score-a** a ne samo cene
+    best_offer = max(filtered_offers, key=lambda x: x.get("score", 0), default=None)
 
-    # 5️⃣ AI prompt ostaje nepromenjen (tvoj originalni prompt)
+    # 5️⃣ AI prompt (ostaje neizmenjen)
     prompt = f"""
 You are a professional AI mobile phone assistant who helps users discover, compare, and choose mobile phones and plans. 
 Your goal is to give clear, practical, and inspiring advice that feels natural and friendly — like a real telecom expert guiding a customer.
@@ -137,10 +134,10 @@ Return all content in **Serbian language** and strictly in JSON format:
     except Exception as e:
         print("⚠️ Problem sa AI odgovorom:", e)
 
-    # 7️⃣ AI generiše razlog zašto je najbolja ponuda koristeći utils/formatters.py
+    # 7️⃣ AI generiše razlog zašto je najbolja ponuda
     reason_best_offer = generate_reason_for_best_offer(best_offer, query, model)
 
-    # 8️⃣ Formatirani izlaz za UI koristeći utils/formatters.py
+    # 8️⃣ Formatirani izlaz za UI
     formatted_output = format_offers_for_user(filtered_offers, best_offer, reason_best_offer)
     formatted_output["raw_json"] = {"offers": filtered_offers, "best_offer": best_offer}
 

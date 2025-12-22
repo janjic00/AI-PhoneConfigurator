@@ -1,44 +1,93 @@
-import requests
-from bs4 import BeautifulSoup
+from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from webdriver_manager.chrome import ChromeDriverManager
+import time
 import json
 
 A1_URL = "https://a1.rs/privatni/uredjaji/telefoni"
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-                  " AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36"
-}
 
-def get_device_features(link):
-    """Dohvati karakteristike uređaja sa stranice proizvoda"""
+
+def get_device_features(driver, link):
+    """Otvara link uređaja i vraća listu karakteristika"""
+    driver.get(link)
+    features = []
+
     try:
-        r = requests.get(link, headers=HEADERS, timeout=5)
-        soup = BeautifulSoup(r.text, "html.parser")
+        wait = WebDriverWait(driver, 10)
 
-        # pokušavamo da dohvatimo sve karakteristike
-        features = soup.select("div.m-04-text-with-icon__text span.a-01-text__primary-light--sm")
-        features_list = [f.get_text(strip=True) for f in features if f.get_text(strip=True)]
-        return features_list if features_list else ["N/A"]
+       
+        try:
+            all_specs_btn = driver.find_element(By.CSS_SELECTOR, "a.js-drawer-button")
+            driver.execute_script("arguments[0].click();", all_specs_btn)
+            time.sleep(1)
+        except:
+            pass
+
+        feature_elements = driver.find_elements(
+            By.CSS_SELECTOR,
+            "div.m-04-text-with-icon__text span.a-01-text__primary-light--sm"
+        )
+
+        features = [f.text.strip() for f in feature_elements if f.text.strip()]
+        if not features:
+            features = ["N/A"]
+
     except:
-        return ["N/A"]
+        features = ["N/A"]
+
+    return features
+
 
 def get_offers():
-    print("⏳ Dohvat A1 telefona...")
+    print("⏳ Otvaram A1 stranicu...")
 
-    r = requests.get(A1_URL, headers=HEADERS, timeout=10)
-    soup = BeautifulSoup(r.text, "html.parser")
+    options = Options()
+    options.add_argument("--start-maximized")
 
-    cards = soup.select("div.re-device-wrapper")
-    if not cards:
-        print("❌ Nema kartica!")
+    driver = webdriver.Chrome(
+        service=Service(ChromeDriverManager().install()),
+        options=options
+    )
+
+    driver.get(A1_URL)
+    wait = WebDriverWait(driver, 20)
+
+   
+    time.sleep(3)
+    driver.execute_script("window.scrollTo(0, 1000);")
+    time.sleep(2)
+    driver.execute_script("window.scrollTo(0, 2000);")
+    time.sleep(2)
+
+    print("⏳ Tražim kartice telefona...")
+
+    try:
+        cards = wait.until(
+            EC.presence_of_all_elements_located(
+                (By.CSS_SELECTOR, "div.re-device-wrapper")
+            )
+        )
+    except:
+        print("❌ Nema kartica! Selektor nije pronađen.")
+        driver.quit()
         return []
 
-    offers = []
+ 
+    phones = []
 
     for card in cards:
         try:
-            name = card.select_one(".m-device-card__title p").get_text(strip=True)
-            link_el = card.find_parent("a")
-            link = link_el["href"] if link_el else "#"
+            name = card.find_element(
+                By.CSS_SELECTOR,
+                ".m-device-card__title p"
+            ).text.strip()
+
+            link_el = card.find_element(By.XPATH, ".//ancestor::a[1]")
+            link = link_el.get_attribute("href")
 
             try:
                 package = link.split("selected_tariff=")[1].split("_R")[0]
@@ -47,27 +96,40 @@ def get_offers():
                 package_name = "N/A"
 
             try:
-                monthly_price = card.select_one(".m-device-card__price span").get_text(strip=True)
+                monthly_price = card.find_element(
+                    By.CSS_SELECTOR, ".m-device-card__price span"
+                ).text.strip()
             except:
                 monthly_price = "N/A"
 
             price_text = f"Cena uređaja uz {package_name}, {monthly_price}"
 
-            # ➤ Dohvat karakteristika direktno
-            features = get_device_features(link)
-
-            offers.append({
+            phones.append({
                 "name": name,
                 "price": price_text,
-                "link": link,
-                "features": features
+                "link": link
             })
 
         except Exception as e:
-            print("⚠️ Problem sa karticom:", e)
+            print("⚠️ Problem sa čitanjem kartice:", e)
             continue
 
+  
+    offers = []
+
+    for phone in phones:
+        features = get_device_features(driver, phone["link"])
+
+        offers.append({
+            "name": phone["name"],
+            "price": phone["price"],
+            "link": phone["link"],
+            "features": features
+        })
+
+    driver.quit()
     return offers
+
 
 if __name__ == "__main__":
     data = get_offers()
