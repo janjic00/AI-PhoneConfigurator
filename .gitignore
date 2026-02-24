@@ -1,0 +1,41 @@
+# Tajni podaci - NIKAD na GitHub
+.env
+*.env
+.env.*
+
+# Baza podataka (lokalna, regeneriše se scraperima)
+db/phone_offers.db
+phone_offers.db
+*.db
+*.sqlite
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtuelno okruženje
+venv/
+.venv/
+env/
+ENV/
+
+# IDE fajlovi
+.vscode/
+.idea/
+*.code-workspace
+
+# Streamlit cache
+.streamlit/
+
+# OS fajlovi
+.DS_Store
+Thumbs.db
+
+# Logovi
+*.log
+
+# ChromeDriver / Selenium temp
+chromedriver*

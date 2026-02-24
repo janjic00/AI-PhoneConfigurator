@@ -1,7 +1,7 @@
 from mcp.server.fastmcp import FastMCP
 import logging
 
-from ai.Requirements import analyze_phone_request
+from phone_analyzer import analyze_phone_request
 
 logging.basicConfig(level=logging.INFO)
 

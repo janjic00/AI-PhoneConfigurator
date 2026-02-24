@@ -1,0 +1,5 @@
+{
+  "source_directories": ["."],
+  "search_path": ["venv/Lib/site-packages", "Utils", "C:/Users/Korisnik/AppData/Local/Programs/Python/Python313/Lib"],
+  "strict": false
+}

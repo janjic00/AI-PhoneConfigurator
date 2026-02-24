@@ -2,7 +2,7 @@ from fastapi import FastAPI
 import uvicorn
 
 from mcp.server.fastmcp import FastMCP
-from ai.Requirements import analyze_phone_request
+from phone_analyzer import analyze_phone_request
 
 app = FastAPI()
 
